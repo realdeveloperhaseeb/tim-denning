@@ -91,11 +91,14 @@
 
   /* ------------------------------------------------------ COUNT-UP STATS */
   const counters = $$('[data-count]');
-  const formatNum = (n) => n >= 1000 ? n.toLocaleString('en-US') : String(n);
 
   const runCounter = (el) => {
     const target = parseFloat(el.dataset.count);
     const suffix = el.dataset.suffix || '';
+    // Years and other bare numbers must not pick up a thousands separator.
+    const plain = el.dataset.format === 'plain' || (target >= 1000 && target <= 2999);
+    const formatNum = (n) => (!plain && n >= 1000) ? n.toLocaleString('en-US') : String(n);
+
     if (reduceMotion) { el.textContent = formatNum(target) + suffix; return; }
 
     const duration = 1500;
@@ -188,15 +191,6 @@
     window.addEventListener('load', () => moveThumb($('.tab[aria-selected="true"]')));
     selectTab(tabs[0]);
   }
-
-  /* ------------------------------------------------- COURSE CARD SPOTLIGHT */
-  document.addEventListener('pointermove', (e) => {
-    const card = e.target.closest?.('.course');
-    if (!card) return;
-    const r = card.getBoundingClientRect();
-    card.style.setProperty('--mx', `${e.clientX - r.left}px`);
-    card.style.setProperty('--my', `${e.clientY - r.top}px`);
-  }, { passive: true });
 
   /* ------------------------------------------------------- SORTABLE TABLE */
   const table = $('#compareTable');
@@ -341,33 +335,4 @@
     form.reset();
   });
 
-  /* -------------------------------------------------------- HERO PARALLAX */
-  if (!reduceMotion) {
-    const layers = $$('[data-parallax]');
-    let ticking = false;
-    if (layers.length) {
-      window.addEventListener('scroll', () => {
-        if (ticking) return;
-        ticking = true;
-        requestAnimationFrame(() => {
-          const y = window.scrollY;
-          layers.forEach(l => { l.style.transform = `translate3d(0, ${y * parseFloat(l.dataset.parallax)}px, 0)`; });
-          ticking = false;
-        });
-      }, { passive: true });
-    }
-
-    /* Hero card 3D tilt */
-    const card = $('#tiltCard');
-    if (card && window.matchMedia('(pointer: fine)').matches) {
-      const wrap = card.parentElement;
-      wrap.addEventListener('pointermove', (e) => {
-        const r = wrap.getBoundingClientRect();
-        const px = (e.clientX - r.left) / r.width - 0.5;
-        const py = (e.clientY - r.top) / r.height - 0.5;
-        card.style.transform = `perspective(900px) rotateY(${px * 9}deg) rotateX(${-py * 9}deg)`;
-      });
-      wrap.addEventListener('pointerleave', () => { card.style.transform = ''; });
-    }
-  }
 })();
